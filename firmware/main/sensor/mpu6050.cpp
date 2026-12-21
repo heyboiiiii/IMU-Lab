@@ -58,26 +58,52 @@ esp_err_t Mpu6050::init(uint8_t address, int sda_pin, int scl_pin, uint32_t freq
         return err;
     }
 
-    i2c_device_config_t dev_config = {};
-    dev_config.dev_addr_length = I2C_ADDR_BIT_LEN_7;
-    dev_config.device_address = address;
-    dev_config.scl_speed_hz = frequency_hz;
+    const uint8_t first_address = address == 0x70 ? 0x70 : 0x68;
+    const uint8_t candidate_addresses[] = {
+        first_address,
+        static_cast<uint8_t>(first_address == 0x68 ? 0x70 : 0x68),
+    };
+    esp_err_t identity_err = ESP_ERR_NOT_FOUND;
+    bool found_sensor = false;
 
-    err = i2c_master_bus_add_device(bus_handle_, &dev_config, &dev_handle_);
-    if (err != ESP_OK) {
-        ESP_LOGE(kTag, "I2C device setup failed: %s", esp_err_to_name(err));
-        return err;
+    for (uint8_t i = 0; i < 2; ++i) {
+        i2c_device_config_t dev_config = {};
+        dev_config.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+        dev_config.device_address = candidate_addresses[i];
+        dev_config.scl_speed_hz = frequency_hz;
+
+        err = i2c_master_bus_add_device(bus_handle_, &dev_config, &dev_handle_);
+        if (err != ESP_OK) {
+            ESP_LOGE(kTag, "I2C device setup failed at 0x%02X: %s",
+                     candidate_addresses[i], esp_err_to_name(err));
+            return err;
+        }
+
+        uint8_t who_am_i = 0;
+        identity_err = read_registers(static_cast<uint8_t>(MpuRegister::WhoAmI), &who_am_i, 1);
+        if (identity_err == ESP_OK && (who_am_i == 0x68 || who_am_i == 0x70)) {
+            found_sensor = true;
+            ESP_LOGI(kTag, "Recognized WHO_AM_I=0x%02X at I2C address 0x%02X",
+                     who_am_i, candidate_addresses[i]);
+            break;
+        }
+
+        if (identity_err == ESP_OK) {
+            ESP_LOGW(kTag, "Unexpected WHO_AM_I=0x%02X at I2C address 0x%02X",
+                     who_am_i, candidate_addresses[i]);
+            identity_err = ESP_ERR_NOT_FOUND;
+        } else {
+            ESP_LOGW(kTag, "Cannot read WHO_AM_I at I2C address 0x%02X: %s",
+                     candidate_addresses[i], esp_err_to_name(identity_err));
+        }
+
+        i2c_master_bus_rm_device(dev_handle_);
+        dev_handle_ = nullptr;
     }
 
-    uint8_t who_am_i = 0;
-    err = read_registers(static_cast<uint8_t>(MpuRegister::WhoAmI), &who_am_i, 1);
-    if (err != ESP_OK) {
-        ESP_LOGE(kTag, "Cannot read WHO_AM_I");
-        return err;
-    }
-    if ((who_am_i & 0x7E) != 0x68) {
-        ESP_LOGE(kTag, "Unexpected WHO_AM_I=0x%02X", who_am_i);
-        return ESP_ERR_NOT_FOUND;
+    if (!found_sensor) {
+        ESP_LOGE(kTag, "MPU6050 not found at configured or fallback I2C addresses");
+        return identity_err;
     }
 
     err = write_register(static_cast<uint8_t>(MpuRegister::PwrMgmt1), 0x01);
