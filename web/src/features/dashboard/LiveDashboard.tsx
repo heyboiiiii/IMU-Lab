@@ -132,16 +132,16 @@ export function LiveDashboard({ client }: { client: DeviceClient }) {
               <button
                 type="button"
                 className="button button-quiet axis-mapping-toggle"
-                aria-label="Swap X and Y axes in the 3D view"
-                aria-pressed={orientationMapping === 'swap-xy'}
-                title="Swaps displayed X/Y axes and reverses Z to preserve a right-handed frame."
+                aria-label="Correct Y-axis mapping in the 3D view"
+                aria-pressed={orientationMapping === 'correct-y-axis'}
+                title="Remaps the rendered rotation axis while preserving the neutral pose."
                 onClick={() =>
                   setOrientationMapping((current) =>
-                    current === 'sensor' ? 'swap-xy' : 'sensor',
+                    current === 'sensor' ? 'correct-y-axis' : 'sensor',
                   )
                 }
               >
-                {orientationMapping === 'swap-xy' ? 'X/Y SWAPPED' : 'SWAP X/Y'}
+                {orientationMapping === 'correct-y-axis' ? 'Y AXIS CORRECTED' : 'CORRECT Y AXIS'}
               </button>
               <span className={`live-indicator ${telemetry ? 'is-live' : ''}`}>
                 <i />{telemetry ? 'LIVE' : 'WAITING'}
@@ -160,8 +160,8 @@ export function LiveDashboard({ client }: { client: DeviceClient }) {
             </div>
             <p>
               Quaternion drives the model; display interpolation does not alter recorded samples.
-              {orientationMapping === 'swap-xy' &&
-                ' Active view mapping: X/Y swapped, Z reversed; sensor data is unchanged.'}
+              {orientationMapping === 'correct-y-axis' &&
+                ' Y-axis view correction is active; sensor data and recorded samples are unchanged.'}
             </p>
           </div>
         </section>

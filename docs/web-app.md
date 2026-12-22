@@ -43,10 +43,10 @@ downloaded 3D asset.
 
 - **Live monitor:** device/stream/sensor status, quaternion-driven 3D view,
   acceleration and gyro readings/charts, firmware quality counters, and yaw
-  drift warning. The 3D viewer also has a temporary X/Y mapping toggle that
-  resets when leaving the Live monitor or reloading. It affects only the model
-  view and reverses Z to preserve a right-handed frame. Telemetry and recorded
-  measurements remain unchanged.
+  drift warning. The 3D viewer also has a temporary Y-axis view correction
+  toggle that resets when leaving the Live monitor or reloading. It remaps the
+  rendered rotation basis while preserving the neutral pose; telemetry,
+  measurements, and recorded data remain unchanged.
 - **Calibration:** stationary gyro-bias workflow with progress, accepted
   bias, rejection state, cancellation, and reset. Six-position accelerometer
   calibration stays unavailable until firmware support exists.

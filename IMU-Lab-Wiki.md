@@ -78,7 +78,7 @@ Therefore:
 
 The application must define one consistent coordinate convention and document it. The sensor's physical X/Y/Z axes depend on how the module is mounted. A board rotated relative to the 3D model needs a mounting offset or an explicit axis-mapping configuration.
 
-The live viewer may provide a view-only X/Y mapping correction for a differently mounted board. Swapping X and Y while keeping a right-handed frame also reverses Z; this visualization setting must not modify raw measurements, telemetry, or recordings.
+The live viewer may provide a view-only, right-handed axis-basis correction for a differently mounted board. Apply a rotation-basis change to the orientation relative to its neutral pose, so the model's initial alignment is preserved while rotation axes are remapped. This visualization setting must not modify raw measurements, telemetry, or recordings.
 
 The accelerometer measures specific force, including the gravity-related component when the sensor is stationary. During strong linear acceleration, vibration, or impact, the accelerometer is not a clean gravity-only reference. This can temporarily reduce the accuracy of tilt correction.
 

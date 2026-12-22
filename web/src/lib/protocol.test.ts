@@ -63,24 +63,38 @@ describe('orientation adapters', () => {
     })
   })
 
-  it('applies the right-handed X/Y view correction to identity and axis rotations', () => {
-    const swappedIdentity = toThreeQuaternion(
-      { w: 1, x: 0, y: 0, z: 0 },
-      'swap-xy',
-    )
-    expect(swappedIdentity.x).toBeCloseTo(Math.SQRT1_2)
-    expect(swappedIdentity.y).toBeCloseTo(Math.SQRT1_2)
-    expect(swappedIdentity.z).toBeCloseTo(0)
-    expect(swappedIdentity.w).toBeCloseTo(0)
+  it('preserves the neutral pose and remaps the X/Y rotation basis', () => {
+    expect(
+      toThreeQuaternion(
+        { w: 1, x: 0, y: 0, z: 0 },
+        'correct-y-axis',
+      ),
+    ).toEqual({ x: 0, y: 0, z: 0, w: 1 })
 
-    const halfTurnY = toThreeQuaternion(
-      { w: 0, x: 0, y: 1, z: 0 },
-      'swap-xy',
+    const quarterTurnX = toThreeQuaternion(
+      { w: Math.SQRT1_2, x: Math.SQRT1_2, y: 0, z: 0 },
+      'correct-y-axis',
     )
-    expect(halfTurnY.x).toBeCloseTo(0)
-    expect(halfTurnY.y).toBeCloseTo(0)
-    expect(halfTurnY.z).toBeCloseTo(-Math.SQRT1_2)
-    expect(halfTurnY.w).toBeCloseTo(-Math.SQRT1_2)
+    expect(quarterTurnX.x).toBeCloseTo(0)
+    expect(quarterTurnX.y).toBeCloseTo(Math.SQRT1_2)
+    expect(quarterTurnX.z).toBeCloseTo(0)
+    expect(quarterTurnX.w).toBeCloseTo(Math.SQRT1_2)
+
+    const quarterTurnY = toThreeQuaternion(
+      { w: Math.SQRT1_2, x: 0, y: Math.SQRT1_2, z: 0 },
+      'correct-y-axis',
+    )
+    expect(quarterTurnY.x).toBeCloseTo(-Math.SQRT1_2)
+    expect(quarterTurnY.y).toBeCloseTo(0)
+    expect(quarterTurnY.z).toBeCloseTo(0)
+    expect(quarterTurnY.w).toBeCloseTo(Math.SQRT1_2)
+
+    const quarterTurnZ = toThreeQuaternion(
+      { w: Math.SQRT1_2, x: 0, y: 0, z: Math.SQRT1_2 },
+      'correct-y-axis',
+    )
+    expect(quarterTurnZ.z).toBeCloseTo(Math.SQRT1_2)
+    expect(quarterTurnZ.w).toBeCloseTo(Math.SQRT1_2)
   })
 
   it('rejects invalid quaternions and distinguishes stream gaps from stale frames', () => {

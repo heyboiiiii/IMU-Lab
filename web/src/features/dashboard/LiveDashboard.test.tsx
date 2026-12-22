@@ -30,19 +30,19 @@ vi.mock('../../components/OrientationScene', () => ({
 afterEach(cleanup)
 
 describe('live dashboard orientation mapping control', () => {
-  it('toggles the accessible X/Y mapping without enabling it by default', () => {
+  it('toggles the accessible Y-axis correction without enabling it by default', () => {
     render(<LiveDashboard client={{} as DeviceClient} />)
 
-    const toggle = screen.getByRole('button', { name: 'Swap X and Y axes in the 3D view' })
+    const toggle = screen.getByRole('button', { name: 'Correct Y-axis mapping in the 3D view' })
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(screen.queryByText(/Active view mapping/)).toBeNull()
+    expect(screen.queryByText(/Y-axis view correction is active/)).toBeNull()
 
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText(/Active view mapping: X\/Y swapped, Z reversed/)).toBeDefined()
+    expect(screen.getByText(/Y-axis view correction is active/)).toBeDefined()
 
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(screen.queryByText(/Active view mapping/)).toBeNull()
+    expect(screen.queryByText(/Y-axis view correction is active/)).toBeNull()
   })
 })

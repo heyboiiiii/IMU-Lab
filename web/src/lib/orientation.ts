@@ -7,13 +7,36 @@ export interface ThreeQuaternion {
   w: number
 }
 
-export type OrientationMapping = 'sensor' | 'swap-xy'
+export type OrientationMapping = 'sensor' | 'correct-y-axis'
 
-const XY_SWAP_CORRECTION: QuaternionWxyz = {
-  w: 0,
-  x: Math.SQRT1_2,
-  y: Math.SQRT1_2,
-  z: 0,
+const XY_AXIS_CORRECTION: QuaternionWxyz = {
+  w: Math.SQRT1_2,
+  x: 0,
+  y: 0,
+  z: Math.SQRT1_2,
+}
+
+function multiplyQuaternions(
+  left: QuaternionWxyz,
+  right: QuaternionWxyz,
+): QuaternionWxyz {
+  return {
+    w: left.w * right.w - left.x * right.x - left.y * right.y - left.z * right.z,
+    x: left.w * right.x + left.x * right.w + left.y * right.z - left.z * right.y,
+    y: left.w * right.y - left.x * right.z + left.y * right.w + left.z * right.x,
+    z: left.w * right.z + left.x * right.y - left.y * right.x + left.z * right.w,
+  }
+}
+
+function mapOrientationBasis(value: QuaternionWxyz): QuaternionWxyz {
+  const inverseCorrection = {
+    ...XY_AXIS_CORRECTION,
+    z: -XY_AXIS_CORRECTION.z,
+  }
+  return multiplyQuaternions(
+    multiplyQuaternions(XY_AXIS_CORRECTION, value),
+    inverseCorrection,
+  )
 }
 
 export function toThreeQuaternion(
@@ -31,37 +54,14 @@ export function toThreeQuaternion(
     y: value.y / magnitude,
     z: value.z / magnitude,
   }
-  const mapped =
-    mapping === 'swap-xy'
-      ? {
-          w:
-            normalized.w * XY_SWAP_CORRECTION.w -
-            normalized.x * XY_SWAP_CORRECTION.x -
-            normalized.y * XY_SWAP_CORRECTION.y -
-            normalized.z * XY_SWAP_CORRECTION.z,
-          x:
-            normalized.w * XY_SWAP_CORRECTION.x +
-            normalized.x * XY_SWAP_CORRECTION.w +
-            normalized.y * XY_SWAP_CORRECTION.z -
-            normalized.z * XY_SWAP_CORRECTION.y,
-          y:
-            normalized.w * XY_SWAP_CORRECTION.y -
-            normalized.x * XY_SWAP_CORRECTION.z +
-            normalized.y * XY_SWAP_CORRECTION.w +
-            normalized.z * XY_SWAP_CORRECTION.x,
-          z:
-            normalized.w * XY_SWAP_CORRECTION.z +
-            normalized.x * XY_SWAP_CORRECTION.y -
-            normalized.y * XY_SWAP_CORRECTION.x +
-            normalized.z * XY_SWAP_CORRECTION.w,
-        }
-      : normalized
+  const mapped = mapping === 'correct-y-axis' ? mapOrientationBasis(normalized) : normalized
+  const mappedMagnitude = Math.hypot(mapped.w, mapped.x, mapped.y, mapped.z)
 
   return {
-    x: mapped.x,
-    y: mapped.y,
-    z: mapped.z,
-    w: mapped.w,
+    x: mapped.x / mappedMagnitude,
+    y: mapped.y / mappedMagnitude,
+    z: mapped.z / mappedMagnitude,
+    w: mapped.w / mappedMagnitude,
   }
 }
 
