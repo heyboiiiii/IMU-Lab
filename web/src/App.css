@@ -390,9 +390,15 @@ h3 {
   gap: 12px;
 }
 
+.axis-correction-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .axis-mapping-toggle {
   min-height: 28px;
-  padding: 0 9px;
+  padding: 0 8px;
   font-size: 8px;
   letter-spacing: 0.06em;
 }

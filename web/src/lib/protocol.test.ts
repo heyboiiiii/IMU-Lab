@@ -63,38 +63,40 @@ describe('orientation adapters', () => {
     })
   })
 
-  it('preserves the neutral pose and remaps the X/Y rotation basis', () => {
-    expect(
-      toThreeQuaternion(
-        { w: 1, x: 0, y: 0, z: 0 },
-        'correct-y-axis',
-      ),
-    ).toEqual({ x: 0, y: 0, z: 0, w: 1 })
+  it('preserves the neutral pose and maps each corrected rotation axis', () => {
+    const identity = { w: 1, x: 0, y: 0, z: 0 }
+    for (const mapping of ['correct-x-axis', 'correct-y-axis', 'correct-z-axis'] as const) {
+      expect(toThreeQuaternion(identity, mapping)).toEqual({ x: 0, y: 0, z: 0, w: 1 })
+    }
+
+    const halfTurn = Math.SQRT1_2
 
     const quarterTurnX = toThreeQuaternion(
-      { w: Math.SQRT1_2, x: Math.SQRT1_2, y: 0, z: 0 },
+      { w: halfTurn, x: halfTurn, y: 0, z: 0 },
       'correct-y-axis',
     )
     expect(quarterTurnX.x).toBeCloseTo(0)
-    expect(quarterTurnX.y).toBeCloseTo(Math.SQRT1_2)
+    expect(quarterTurnX.y).toBeCloseTo(halfTurn)
     expect(quarterTurnX.z).toBeCloseTo(0)
-    expect(quarterTurnX.w).toBeCloseTo(Math.SQRT1_2)
+    expect(quarterTurnX.w).toBeCloseTo(halfTurn)
 
     const quarterTurnY = toThreeQuaternion(
-      { w: Math.SQRT1_2, x: 0, y: Math.SQRT1_2, z: 0 },
-      'correct-y-axis',
+      { w: halfTurn, x: 0, y: halfTurn, z: 0 },
+      'correct-x-axis',
     )
-    expect(quarterTurnY.x).toBeCloseTo(-Math.SQRT1_2)
+    expect(quarterTurnY.x).toBeCloseTo(halfTurn)
     expect(quarterTurnY.y).toBeCloseTo(0)
     expect(quarterTurnY.z).toBeCloseTo(0)
-    expect(quarterTurnY.w).toBeCloseTo(Math.SQRT1_2)
+    expect(quarterTurnY.w).toBeCloseTo(halfTurn)
 
     const quarterTurnZ = toThreeQuaternion(
-      { w: Math.SQRT1_2, x: 0, y: 0, z: Math.SQRT1_2 },
-      'correct-y-axis',
+      { w: halfTurn, x: 0, y: halfTurn, z: 0 },
+      'correct-z-axis',
     )
-    expect(quarterTurnZ.z).toBeCloseTo(Math.SQRT1_2)
-    expect(quarterTurnZ.w).toBeCloseTo(Math.SQRT1_2)
+    expect(quarterTurnZ.x).toBeCloseTo(0)
+    expect(quarterTurnZ.y).toBeCloseTo(0)
+    expect(quarterTurnZ.z).toBeCloseTo(halfTurn)
+    expect(quarterTurnZ.w).toBeCloseTo(halfTurn)
   })
 
   it('rejects invalid quaternions and distinguishes stream gaps from stale frames', () => {

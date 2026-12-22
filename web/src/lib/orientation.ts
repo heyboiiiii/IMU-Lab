@@ -7,13 +7,31 @@ export interface ThreeQuaternion {
   w: number
 }
 
-export type OrientationMapping = 'sensor' | 'correct-y-axis'
+export type OrientationMapping =
+  | 'sensor'
+  | 'correct-x-axis'
+  | 'correct-y-axis'
+  | 'correct-z-axis'
 
-const XY_AXIS_CORRECTION: QuaternionWxyz = {
-  w: Math.SQRT1_2,
-  x: 0,
-  y: 0,
-  z: Math.SQRT1_2,
+const AXIS_CORRECTIONS: Record<Exclude<OrientationMapping, 'sensor'>, QuaternionWxyz> = {
+  'correct-x-axis': {
+    w: Math.SQRT1_2,
+    x: 0,
+    y: 0,
+    z: -Math.SQRT1_2,
+  },
+  'correct-y-axis': {
+    w: Math.SQRT1_2,
+    x: 0,
+    y: 0,
+    z: Math.SQRT1_2,
+  },
+  'correct-z-axis': {
+    w: Math.SQRT1_2,
+    x: Math.SQRT1_2,
+    y: 0,
+    z: 0,
+  },
 }
 
 function multiplyQuaternions(
@@ -28,13 +46,18 @@ function multiplyQuaternions(
   }
 }
 
-function mapOrientationBasis(value: QuaternionWxyz): QuaternionWxyz {
+function mapOrientationBasis(
+  value: QuaternionWxyz,
+  correction: QuaternionWxyz,
+): QuaternionWxyz {
   const inverseCorrection = {
-    ...XY_AXIS_CORRECTION,
-    z: -XY_AXIS_CORRECTION.z,
+    w: correction.w,
+    x: -correction.x,
+    y: -correction.y,
+    z: -correction.z,
   }
   return multiplyQuaternions(
-    multiplyQuaternions(XY_AXIS_CORRECTION, value),
+    multiplyQuaternions(correction, value),
     inverseCorrection,
   )
 }
@@ -54,7 +77,10 @@ export function toThreeQuaternion(
     y: value.y / magnitude,
     z: value.z / magnitude,
   }
-  const mapped = mapping === 'correct-y-axis' ? mapOrientationBasis(normalized) : normalized
+  const mapped =
+    mapping === 'sensor'
+      ? normalized
+      : mapOrientationBasis(normalized, AXIS_CORRECTIONS[mapping])
   const mappedMagnitude = Math.hypot(mapped.w, mapped.x, mapped.y, mapped.z)
 
   return {

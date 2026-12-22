@@ -30,19 +30,30 @@ vi.mock('../../components/OrientationScene', () => ({
 afterEach(cleanup)
 
 describe('live dashboard orientation mapping control', () => {
-  it('toggles the accessible Y-axis correction without enabling it by default', () => {
+  it('selects one axis correction at a time and toggles it off', () => {
     render(<LiveDashboard client={{} as DeviceClient} />)
 
-    const toggle = screen.getByRole('button', { name: 'Correct Y-axis mapping in the 3D view' })
-    expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(screen.queryByText(/Y-axis view correction is active/)).toBeNull()
+    const xButton = screen.getByRole('button', { name: 'Correct X-axis mapping in the 3D view' })
+    const yButton = screen.getByRole('button', { name: 'Correct Y-axis mapping in the 3D view' })
+    const zButton = screen.getByRole('button', { name: 'Correct Z-axis mapping in the 3D view' })
+    expect(xButton.getAttribute('aria-pressed')).toBe('false')
+    expect(yButton.getAttribute('aria-pressed')).toBe('false')
+    expect(zButton.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByText(/axis view correction is active/)).toBeNull()
 
-    fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(yButton)
+    expect(yButton.getAttribute('aria-pressed')).toBe('true')
+    expect(xButton.getAttribute('aria-pressed')).toBe('false')
+    expect(zButton.getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByText(/Y-axis view correction is active/)).toBeDefined()
 
-    fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(screen.queryByText(/Y-axis view correction is active/)).toBeNull()
+    fireEvent.click(xButton)
+    expect(xButton.getAttribute('aria-pressed')).toBe('true')
+    expect(yButton.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByText(/X-axis view correction is active/)).toBeDefined()
+
+    fireEvent.click(xButton)
+    expect(xButton.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByText(/axis view correction is active/)).toBeNull()
   })
 })

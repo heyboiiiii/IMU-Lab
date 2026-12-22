@@ -11,6 +11,13 @@ const OrientationScene = lazy(() =>
   })),
 )
 
+const orientationMappingLabels: Record<OrientationMapping, string> = {
+  sensor: '',
+  'correct-x-axis': 'X-axis',
+  'correct-y-axis': 'Y-axis',
+  'correct-z-axis': 'Z-axis',
+}
+
 function value(value: number | undefined, digits = 2): string {
   return value === undefined ? '--' : value.toFixed(digits)
 }
@@ -129,20 +136,27 @@ export function LiveDashboard({ client }: { client: DeviceClient }) {
               <h2>Orientation</h2>
             </div>
             <div className="orientation-toolbar">
-              <button
-                type="button"
-                className="button button-quiet axis-mapping-toggle"
-                aria-label="Correct Y-axis mapping in the 3D view"
-                aria-pressed={orientationMapping === 'correct-y-axis'}
-                title="Remaps the rendered rotation axis while preserving the neutral pose."
-                onClick={() =>
-                  setOrientationMapping((current) =>
-                    current === 'sensor' ? 'correct-y-axis' : 'sensor',
+              <div className="axis-correction-controls" role="group" aria-label="3D axis correction">
+                {(['x', 'y', 'z'] as const).map((axis) => {
+                  const correction = `correct-${axis}-axis` as const
+                  const active = orientationMapping === correction
+                  return (
+                    <button
+                      key={axis}
+                      type="button"
+                      className="button button-quiet axis-mapping-toggle"
+                      aria-label={`Correct ${axis.toUpperCase()}-axis mapping in the 3D view`}
+                      aria-pressed={active}
+                      title={`Apply or remove the ${axis.toUpperCase()}-axis view correction.`}
+                      onClick={() =>
+                        setOrientationMapping(active ? 'sensor' : correction)
+                      }
+                    >
+                      {axis.toUpperCase()}{active ? ' ON' : ''}
+                    </button>
                   )
-                }
-              >
-                {orientationMapping === 'correct-y-axis' ? 'Y AXIS CORRECTED' : 'CORRECT Y AXIS'}
-              </button>
+                })}
+              </div>
               <span className={`live-indicator ${telemetry ? 'is-live' : ''}`}>
                 <i />{telemetry ? 'LIVE' : 'WAITING'}
               </span>
@@ -160,8 +174,8 @@ export function LiveDashboard({ client }: { client: DeviceClient }) {
             </div>
             <p>
               Quaternion drives the model; display interpolation does not alter recorded samples.
-              {orientationMapping === 'correct-y-axis' &&
-                ' Y-axis view correction is active; sensor data and recorded samples are unchanged.'}
+              {orientationMapping !== 'sensor' &&
+                ` ${orientationMappingLabels[orientationMapping]} view correction is active; sensor data and recorded samples are unchanged.`}
             </p>
           </div>
         </section>
