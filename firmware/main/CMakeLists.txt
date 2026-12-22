@@ -28,3 +28,10 @@ idf_component_register(
     PRIV_REQUIRES
         espressif__cjson
 )
+
+set(WEB_ASSETS_DIR "${CMAKE_CURRENT_LIST_DIR}/../../web/dist")
+if(EXISTS "${WEB_ASSETS_DIR}/index.html")
+    spiffs_create_partition_image(storage "${WEB_ASSETS_DIR}" FLASH_IN_PROJECT)
+else()
+    message(STATUS "Web assets not built; build web/ before packaging the SPIFFS image")
+endif()
