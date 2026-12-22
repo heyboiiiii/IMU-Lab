@@ -52,6 +52,7 @@ cJSON* vec_json(const Vec3& value) {
 void websocket_task(void*) {
     const TickType_t period = pdMS_TO_TICKS(1000 / kTelemetryRateHz);
     TickType_t last_wake = xTaskGetTickCount();
+    uint32_t message_sequence = 0;
 
     for (;;) {
         vTaskDelayUntil(&last_wake, period);
@@ -68,6 +69,7 @@ void websocket_task(void*) {
         cJSON_AddNumberToObject(root, "protocol_version", kProtocolVersion);
         cJSON_AddStringToObject(root, "type", "telemetry");
         cJSON_AddNumberToObject(root, "sequence", telemetry.sample.sequence);
+        cJSON_AddNumberToObject(root, "message_sequence", ++message_sequence);
         cJSON_AddNumberToObject(root, "timestamp_us",
                                 static_cast<double>(telemetry.sample.timestamp_us));
         cJSON_AddNumberToObject(root, "sample_rate_hz", kSensorSampleRateHz);
@@ -124,28 +126,49 @@ void websocket_set_server(httpd_handle_t server) {
     server_handle = server;
 }
 
-void websocket_add_client(int socket) {
-    if (xSemaphoreTake(clients_mutex, pdMS_TO_TICKS(20)) != pdTRUE) return;
+esp_err_t websocket_add_client(int socket) {
+    if (clients_mutex == nullptr) {
+        ESP_LOGE(kTag, "Client list mutex is not initialized");
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (xSemaphoreTake(clients_mutex, pdMS_TO_TICKS(20)) != pdTRUE) {
+        ESP_LOGE(kTag, "Failed to lock client list while registering socket %d", socket);
+        return ESP_ERR_TIMEOUT;
+    }
+
+    bool registered = false;
     for (int& fd : client_fds) {
         if (fd == socket) {
-            xSemaphoreGive(clients_mutex);
-            return;
+            registered = true;
+            break;
         }
         if (fd == 0) {
             fd = socket;
+            registered = true;
             break;
         }
     }
+    if (!registered) {
+        xSemaphoreGive(clients_mutex);
+        ESP_LOGW(kTag, "WebSocket client limit (%d) reached", kMaxClients);
+        return ESP_ERR_INVALID_STATE;
+    }
+
     uint32_t count = 0;
     for (int fd : client_fds) {
         if (fd > 0) ++count;
     }
     app_state().set_websocket_clients(count);
     xSemaphoreGive(clients_mutex);
+    return ESP_OK;
 }
 
 void websocket_remove_client(int socket) {
-    if (xSemaphoreTake(clients_mutex, pdMS_TO_TICKS(20)) != pdTRUE) return;
+    if (clients_mutex == nullptr ||
+        xSemaphoreTake(clients_mutex, pdMS_TO_TICKS(20)) != pdTRUE) {
+        ESP_LOGE(kTag, "Failed to lock client list while removing socket %d", socket);
+        return;
+    }
     for (int& fd : client_fds) {
         if (fd == socket) {
             fd = 0;
@@ -159,12 +182,12 @@ void websocket_remove_client(int socket) {
     xSemaphoreGive(clients_mutex);
 }
 
-esp_err_t websocket_handler(httpd_req_t* request) {
-    if (request->method == HTTP_GET) {
-        websocket_add_client(httpd_req_to_sockfd(request));
-        return ESP_OK;
-    }
+// ESP-IDF skips the URI handler for the upgrade request itself.
+esp_err_t websocket_post_handshake_handler(httpd_req_t* request) {
+    return websocket_add_client(httpd_req_to_sockfd(request));
+}
 
+esp_err_t websocket_handler(httpd_req_t* request) {
     httpd_ws_frame_t frame = {};
     esp_err_t err = httpd_ws_recv_frame(request, &frame, 0);
     if (err != ESP_OK) {
@@ -227,8 +250,6 @@ esp_err_t websocket_handler(httpd_req_t* request) {
             httpd_ws_send_frame(request, &ack);
             cJSON_free(text);
         }
-    } else if (frame.type == HTTPD_WS_TYPE_CLOSE) {
-        websocket_remove_client(httpd_req_to_sockfd(request));
     }
 
     free(payload);

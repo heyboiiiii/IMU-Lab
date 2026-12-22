@@ -68,6 +68,14 @@ void sensor_task(void*) {
             continue;
         }
 
+        //Show raw data for debugging every one second
+        if (now_us - rate_window_start_us >= 1000000) {
+            ESP_LOGI(kTag, "Raw Accel: x=%d y=%d z=%d", raw.accel_x, raw.accel_y, raw.accel_z);
+            ESP_LOGI(kTag, "Raw Gyro: x=%d y=%d z=%d", raw.gyro_x, raw.gyro_y, raw.gyro_z);
+            ESP_LOGI(kTag, "Raw Temp: %d", raw.temperature);
+            rate_window_start_us = now_us;
+        }
+
         app_state().set_sensor_status(true);
         Vec3 accel = raw_accel_to_g(raw, sensor.accel_range());
         Vec3 gyro = raw_gyro_to_dps(raw, sensor.gyro_range());
