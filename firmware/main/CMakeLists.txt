@@ -1,0 +1,30 @@
+idf_component_register(
+    SRCS
+        "app_main.cpp"
+        "app_state.cpp"
+        "test/test_processing.cpp"
+        "sensor/mpu6050_registers.cpp"
+        "sensor/mpu6050.cpp"
+        "sensor/sensor_task.cpp"
+        "processing/processing_math.cpp"
+        "processing/calibration.cpp"
+        "processing/orientation_filter.cpp"
+        "network/wifi_manager.cpp"
+        "network/http_server.cpp"
+        "network/websocket.cpp"
+        "storage/filesystem.cpp"
+        "storage/calibration_store.cpp"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        esp_driver_i2c
+        esp_http_server
+        esp_wifi
+        esp_netif
+        nvs_flash
+        spiffs
+        esp_timer
+        unity
+    PRIV_REQUIRES
+        espressif__cjson
+)
