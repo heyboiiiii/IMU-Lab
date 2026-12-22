@@ -16,7 +16,7 @@ extern "C" void app_main() {
 
     imu_lab::mount_filesystem();
     imu_lab::start_wifi_access_point();
-    imu_lab::start_http_server();
     imu_lab::start_websocket_task();
+    imu_lab::start_http_server();
     imu_lab::start_sensor_task();
 }

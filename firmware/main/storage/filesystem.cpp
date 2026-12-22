@@ -15,7 +15,7 @@ esp_err_t mount_filesystem() {
     config.base_path = "/spiffs";
     config.partition_label = "storage";
     config.max_files = 8;
-    config.format_if_mount_failed = true;
+    config.format_if_mount_failed = false;
 
     esp_err_t err = esp_vfs_spiffs_register(&config);
     if (err != ESP_OK) {
