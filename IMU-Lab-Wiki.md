@@ -78,6 +78,8 @@ Therefore:
 
 The application must define one consistent coordinate convention and document it. The sensor's physical X/Y/Z axes depend on how the module is mounted. A board rotated relative to the 3D model needs a mounting offset or an explicit axis-mapping configuration.
 
+The live viewer may provide a view-only X/Y mapping correction for a differently mounted board. Swapping X and Y while keeping a right-handed frame also reverses Z; this visualization setting must not modify raw measurements, telemetry, or recordings.
+
 The accelerometer measures specific force, including the gravity-related component when the sensor is stationary. During strong linear acceleration, vibration, or impact, the accelerometer is not a clean gravity-only reference. This can temporarily reduce the accuracy of tilt correction.
 
 The dashboard should label yaw as an estimate that can drift. A displayed quaternion does not remove the physical limitations of the sensor.
@@ -198,7 +200,7 @@ Start with conservative settings, then make the ranges configurable from firmwar
 
 | Setting | Initial value | Reason |
 |---|---:|---|
-| I2C address | 0x68 (verify with scan) | Typical AD0-low address |
+| I2C address | 0x68 (verify with scan) | Typical AD0-low address; firmware probes I2C addresses 0x68 and 0x70 and accepts WHO_AM_I values 0x68 or 0x70. I2C address 0x70 is nonstandard for the MPU6050. |
 | I2C clock | 400 kHz, if wiring is reliable | Fast-mode I2C supported by the sensor and ESP32 |
 | Accelerometer range | ±2 g | Highest sensitivity for ordinary hand-held motion |
 | Gyroscope range | ±250 °/s | Highest sensitivity for slower rotation |
@@ -275,7 +277,7 @@ The exact filenames can change; the important point is to keep the modules indep
 The driver should:
 
 1. Initialize the I2C controller.
-2. Check that the MPU6050 responds at the configured address.
+2. Probe I2C addresses 0x68 and 0x70, prioritizing the configured address. Accept WHO_AM_I values 0x68 or 0x70 at either address. I2C address 0x70 is nonstandard for the MPU6050.
 3. Read and validate the device identity register where applicable.
 4. Wake the MPU6050 from sleep mode.
 5. Configure the accelerometer range, gyroscope range, digital low-pass filter, and sample-rate divider.
@@ -413,6 +415,7 @@ The following is an example contract. It is not a required final implementation,
   "protocol_version": 1,
   "type": "telemetry",
   "sequence": 1842,
+  "message_sequence": 736,
   "timestamp_us": 123456789,
   "sample_rate_hz": 100,
   "accel_g": {
@@ -449,7 +452,7 @@ The following is an example contract. It is not a required final implementation,
 
 **Protocol rules:**
 
-- Include a monotonically increasing `sequence` number so the frontend can detect missing messages.
+- `sequence` is the monotonically increasing sensor-sample counter. Since the sensor sampling rate is higher than the WebSocket rate, this counter normally skips between telemetry frames. `message_sequence` increments for each outgoing telemetry frame and is used to detect missing WebSocket messages.
 - Use a monotonic device timestamp, not wall-clock time, for sample timing.
 - Document units in field names or protocol documentation.
 - Define quaternion order explicitly. The example uses `w, x, y, z` in the JSON payload. Three.js uses constructor/component order `x, y, z, w`, so the frontend must map the values correctly.
